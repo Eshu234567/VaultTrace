@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Shield,
   LayoutGrid,
@@ -12,13 +12,69 @@ import {
   LogOut,
   Menu,
   X,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import {
+  announceTab,
+  isSoundEnabled,
+  setSoundEnabled,
+} from '../services/soundService';
+
+function getRouteTabLabel(pathname, isAdmin) {
+  switch (pathname) {
+    case '/':
+      return 'Dashboard';
+    case '/report-lost':
+      return 'Report Lost Item';
+    case '/report-found':
+      return isAdmin ? 'Intake Found Item' : 'Report Found Item';
+    case '/my-activity':
+      return 'Claim';
+    case '/notifications':
+      return 'Notifications';
+    case '/admin':
+      return 'Admin Console';
+    case '/login':
+      return 'Admin Login';
+    default:
+      return null;
+  }
+}
 
 export default function AppLayout({ children }) {
   const { isAdmin, unreadCount, exitAdminMode, toast } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const navigate = useNavigate();
+  const location = useLocation();
+  const hasMountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    const label = getRouteTabLabel(location.pathname, isAdmin);
+    if (label) {
+      announceTab(label);
+    }
+  }, [location.pathname, isAdmin]);
+
+  const handleTabClick = (label) => {
+    setMobileMenuOpen(false);
+    announceTab(label);
+  };
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) {
+      announceTab('Tab voice sound enabled');
+    }
+  };
 
   const handleExitAdmin = async () => {
     await exitAdminMode();
@@ -80,27 +136,31 @@ export default function AppLayout({ children }) {
 
             {/* Navigation Menu */}
             <nav className={`${mobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-1.5`}>
-              <NavLink to="/" end onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+              <NavLink to="/" end onClick={() => handleTabClick('Dashboard')} className={sidebarLinkClass}>
                 <LayoutGrid className="w-4 h-4" />
                 <span>Dashboard</span>
               </NavLink>
 
-              <NavLink to="/report-lost" onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+              <NavLink to="/report-lost" onClick={() => handleTabClick('Report Lost Item')} className={sidebarLinkClass}>
                 <PlusCircle className="w-4 h-4" />
                 <span>Report Lost Item</span>
               </NavLink>
 
-              <NavLink to="/report-found" onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+              <NavLink
+                to="/report-found"
+                onClick={() => handleTabClick(isAdmin ? 'Intake Found Item' : 'Report Found Item')}
+                className={sidebarLinkClass}
+              >
                 <PackagePlus className="w-4 h-4" />
                 <span>{isAdmin ? 'Intake Found Item' : 'Report Found Item'}</span>
               </NavLink>
 
-              <NavLink to="/my-activity" onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+              <NavLink to="/my-activity" onClick={() => handleTabClick('Claim')} className={sidebarLinkClass}>
                 <Shield className="w-4 h-4" />
                 <span>Claim</span>
               </NavLink>
 
-              <NavLink to="/notifications" onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+              <NavLink to="/notifications" onClick={() => handleTabClick('Notifications')} className={sidebarLinkClass}>
                 <div className="relative">
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
@@ -116,7 +176,7 @@ export default function AppLayout({ children }) {
               </NavLink>
 
               {isAdmin && (
-                <NavLink to="/admin" onClick={() => setMobileMenuOpen(false)} className={sidebarLinkClass}>
+                <NavLink to="/admin" onClick={() => handleTabClick('Admin Console')} className={sidebarLinkClass}>
                   <Sliders className="w-4 h-4" />
                   <span>Admin Console</span>
                 </NavLink>
@@ -137,7 +197,7 @@ export default function AppLayout({ children }) {
             ) : (
               <NavLink
                 to="/login"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => handleTabClick('Admin Login')}
                 className={sidebarLinkClass}
               >
                 <Lock className="w-4 h-4" />
@@ -158,6 +218,20 @@ export default function AppLayout({ children }) {
             </div>
 
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                className={`p-2.5 rounded-full transition border ${
+                  soundOn
+                    ? 'bg-[#ECEAE3] text-[#2C372F] border-[#D8D6CC] hover:bg-[#E2E0D6]'
+                    : 'bg-[#FBFBF9] text-[#858C86] border-[#DFDDD4] hover:bg-[#ECEAE3]'
+                }`}
+                title={soundOn ? 'Tab voice sound: On (click to mute)' : 'Tab voice sound: Muted (click to enable)'}
+                aria-label={soundOn ? 'Mute tab voice sound' : 'Enable tab voice sound'}
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+
               <Link
                 to="/notifications"
                 className="relative p-2.5 rounded-full bg-[#ECEAE3] text-[#2C372F] hover:bg-[#E2E0D6] transition"

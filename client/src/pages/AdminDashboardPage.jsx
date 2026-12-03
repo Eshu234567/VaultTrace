@@ -29,6 +29,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { apiRequest } from '../services/api';
+import { announceTab } from '../services/soundService';
 import { useAuth } from '../context/AuthContext';
 import StatusChip from '../components/StatusChip';
 import QRTagModal from '../components/QRTagModal';
@@ -294,7 +295,10 @@ export default function AdminDashboardPage() {
           return (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => {
+                setActiveTab(t.id);
+                announceTab(t.label);
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
                 active
                   ? 'bg-[#2C372F] text-[#F7F6F2] border-[#2C372F]'
